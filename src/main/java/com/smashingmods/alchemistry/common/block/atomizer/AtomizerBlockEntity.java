@@ -1,7 +1,8 @@
 package com.smashingmods.alchemistry.common.block.atomizer;
 
 import com.smashingmods.alchemistry.Alchemistry;
-import com.smashingmods.alchemistry.Config;
+import com.smashingmods.alchemistry.common.block.machine.MachineConfig;
+import com.smashingmods.alchemistry.common.block.machine.MachineHelper;
 import com.smashingmods.alchemistry.common.network.SetRecipePacket;
 import com.smashingmods.alchemistry.common.recipe.atomizer.AtomizerRecipe;
 import com.smashingmods.alchemistry.registry.BlockEntityRegistry;
@@ -32,8 +33,8 @@ public class AtomizerBlockEntity extends AbstractFluidBlockEntity {
 
     public AtomizerBlockEntity(BlockPos pWorldPosition, BlockState pBlockState) {
         super(Alchemistry.MODID, BlockEntityRegistry.ATOMIZER_BLOCK_ENTITY.get(), pWorldPosition, pBlockState);
-        setEnergyPerTick(Config.Common.atomizerEnergyPerTick.get());
-        setMaxProgress(Config.Common.atomizerTicksPerOperation.get());
+        setEnergyPerTick(MachineConfig.AtomizerConfig.getEnergyPerTick());
+        setMaxProgress(MachineConfig.AtomizerConfig.getTicksPerOperation());
     }
 
     @Override
@@ -60,8 +61,7 @@ public class AtomizerBlockEntity extends AbstractFluidBlockEntity {
         if (currentRecipe != null) {
             return getEnergyHandler().getEnergyStored() >= getEnergyPerTick()
                     && getFluidStorage().getFluidAmount() >= currentRecipe.getInput().getAmount()
-                    && ((ItemStack.isSameItemSameTags(getOutputHandler().getStackInSlot(0), currentRecipe.getOutput())) || getOutputHandler().getStackInSlot(0).isEmpty())
-                    && (getOutputHandler().getStackInSlot(0).getCount() + currentRecipe.getOutput().getCount()) <= currentRecipe.getOutput().getMaxStackSize();
+                    && MachineHelper.canInsertOutput(getOutputHandler().getStackInSlot(0), currentRecipe.getOutput(), currentRecipe.getOutput().getMaxStackSize());
         }
         return false;
     }
@@ -72,7 +72,7 @@ public class AtomizerBlockEntity extends AbstractFluidBlockEntity {
         } else {
             AtomizerRecipe tempRecipe = currentRecipe.copy();
             setProgress(0);
-            getOutputHandler().setOrIncrement(0, tempRecipe.getOutput().copy());
+            MachineHelper.processOutput(getOutputHandler(), tempRecipe.getOutput(), 0);
             getFluidStorage().drain(tempRecipe.getInput().getAmount(), IFluidHandler.FluidAction.EXECUTE);
         }
         getEnergyHandler().extractEnergy(getEnergyPerTick(), false);
@@ -103,7 +103,7 @@ public class AtomizerBlockEntity extends AbstractFluidBlockEntity {
 
     @Override
     public EnergyStorageHandler initializeEnergyStorage() {
-        return new EnergyStorageHandler(Config.Common.atomizerEnergyCapacity.get()) {
+        return new EnergyStorageHandler(MachineConfig.AtomizerConfig.getEnergyCapacity()) {
             @Override
             protected void onEnergyChanged() {
                 super.onEnergyChanged();
@@ -114,7 +114,7 @@ public class AtomizerBlockEntity extends AbstractFluidBlockEntity {
 
     @Override
     public FluidStorageHandler initializeFluidStorage() {
-        return new FluidStorageHandler(Config.Common.atomizerFluidCapacity.get(), FluidStack.EMPTY) {
+        return new FluidStorageHandler(MachineConfig.AtomizerConfig.getFluidCapacity(), FluidStack.EMPTY) {
             @Override
             protected void onContentsChanged() {
                 if (!isEmpty()) {
@@ -161,6 +161,10 @@ public class AtomizerBlockEntity extends AbstractFluidBlockEntity {
                 }
             });
         }
+    }
+
+    public ResourceLocation getRecipeId() {
+        return recipeId;
     }
 
     @Nullable

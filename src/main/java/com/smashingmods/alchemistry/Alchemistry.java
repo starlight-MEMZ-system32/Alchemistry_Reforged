@@ -11,6 +11,7 @@ import com.smashingmods.alchemistry.common.network.PacketHandler;
 import com.smashingmods.alchemistry.registry.MenuRegistry;
 import com.smashingmods.alchemistry.registry.RecipeRegistry;
 import com.smashingmods.alchemistry.registry.Registry;
+import com.smashingmods.alchemylib.AlchemyLib;
 import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.eventbus.api.IEventBus;
@@ -32,11 +33,14 @@ public class Alchemistry {
     public static final PacketHandler PACKET_HANDLER = new PacketHandler().register();
 
     public Alchemistry() {
+        // 初始化AlchemyLib实例
+        new AlchemyLib();
+        
         IEventBus modEventBus = FMLJavaModLoadingContext.get().getModEventBus();
         modEventBus.addListener(this::clientSetupEvent);
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, Config.COMMON_SPEC);
         Config.loadConfig(Config.COMMON_SPEC, FMLPaths.CONFIGDIR.get().resolve("alchemistry-common.toml"));
-        Registry.register();
+        Registry.register(modEventBus);
 
         // Make sure that `/reload` and world loading wipe the machine recipe cache.
         MinecraftForge.EVENT_BUS.addListener(RecipeRegistry::postReload);
