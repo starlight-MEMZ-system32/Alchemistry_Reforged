@@ -29,3 +29,7 @@ modelfiles
 # Project
 .cache
 secrets.properties
+
+# Custom exclusions
+错误报告/
+错误报告.zip
